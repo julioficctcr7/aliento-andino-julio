@@ -15,9 +15,13 @@ import '../../data/repositories/practice_repository.dart';
 import '../bloc/lessons/lessons_bloc.dart';
 import '../bloc/lessons/lessons_event.dart';
 import '../widgets/score_circle.dart';
+import '../../../../core/audio/instrument.dart';
 import '../../../../core/practice/daily_goal_service.dart';
 import '../../../../core/practice/recordings_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/tutor/local_slm_engine.dart';
+import '../../../../core/tutor/ollama_slm_runtime.dart';
+import '../../../../core/tutor/tutor_prompt_builder.dart';
 
 /// Pantalla de resultados de la práctica.
 class PracticeResultScreen extends StatefulWidget {
@@ -131,6 +135,17 @@ class _PracticeResultScreenState extends State<PracticeResultScreen> {
     });
   }
 
+  InstrumentType _resolveInstrument() {
+    final raw = widget.resultData['instrument']?.toString().toLowerCase() ?? '';
+    if (raw.contains('zampona') || raw.contains('siku')) {
+      return InstrumentType.zampona;
+    }
+    if (raw.contains('tarka')) {
+      return InstrumentType.tarka;
+    }
+    return InstrumentType.quena;
+  }
+
   Future<void> _submitResult() async {
     try {
       final repo = context.read<PracticeRepository>();
@@ -189,14 +204,56 @@ class _PracticeResultScreenState extends State<PracticeResultScreen> {
         // sin que el usuario tenga que deslizar para refrescar.
         context.read<LessonsBloc>().add(const LessonsRefresh());
 
-        // Si Gemini todavía no terminó, hacer polling. Offline (pending) no se
-        // hace polling: el feedback llegará cuando la práctica se sincronice.
-        // El feedback con IA es premium: para usuarios sin suscripción el
-        // backend no lo genera, así que no tiene sentido hacer polling.
-        final session = result['session'] as PracticeSessionModel;
+        // Si no vino feedback de red, generar inmediatamente con IA Local (Ollama / SLM On-Device)
+        if (immediateFeedback == null || immediateFeedback.isEmpty) {
+          setState(() {
+            _feedbackLoading = true;
+          });
+          try {
+            final slmRuntime = OllamaSlmRuntime();
+            final engine = LocalSlmEngine(runtime: slmRuntime);
+            await engine.initializeModel(modelPath: 'llama3.2');
+
+            const promptBuilder = TutorPromptBuilder();
+            final summary = PracticeSummary(
+              score: score,
+              correctNotes: correctNotes,
+              totalNotes: totalNotes,
+              wrongNotes: wrongNotes,
+              missedNotes: missedNotes,
+              averageTempo: averageTempo > 0 ? averageTempo : 80.0,
+              expectedTempo: 80,
+              tempoAccuracy: 1.0,
+              averageCentsDeviation: 0.0,
+              postureStabilityScore: 1.0,
+              flaggedErrors: errorsDetail.map((e) => e.toString()).toList(),
+              totalTimeSeconds: elapsedSeconds,
+            );
+            final prompt = promptBuilder.buildPrompt(
+              summary,
+              _resolveInstrument(),
+            );
+
+            final localFeedback = await engine.generatePedagogicalFeedback(
+              prompt: prompt,
+            );
+            if (mounted && localFeedback.trim().isNotEmpty) {
+              setState(() {
+                _aiFeedback = localFeedback;
+                _feedbackLoading = false;
+                _feedbackError = null;
+              });
+            }
+          } catch (_) {
+            // Continuar con fallback o polling si falla la inferencia local
+          }
+        }
+
+        final session = result['session'] as PracticeSessionModel?;
         if (!pending &&
             _isPremium &&
-            (immediateFeedback == null || immediateFeedback.isEmpty)) {
+            (_aiFeedback == null || _aiFeedback!.isEmpty) &&
+            session != null) {
           _startFeedbackPolling(session.id);
         }
 
@@ -534,13 +591,31 @@ class _AIFeedbackCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: cs.primary, size: 18),
+              Icon(Icons.psychology, color: cs.primary, size: 20),
               const SizedBox(width: 8),
-              Text(
-                'Análisis con IA',
-                style: TextStyle(
-                  color: cs.primary,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'Tutor Pedagógico (IA Local On-Device)',
+                  style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.cyan.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'Local SLM / Ollama',
+                  style: TextStyle(
+                    color: AppTheme.cyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               if (loading) ...[

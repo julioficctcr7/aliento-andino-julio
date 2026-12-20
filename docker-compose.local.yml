@@ -34,6 +34,10 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-tu-email@gmail.com}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4250}
       DEBUG: "${DEBUG:-true}"
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-firebase-credentials.json}
+      VERTEX_PROJECT_ID: ${VERTEX_PROJECT_ID:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@alientoandino.org}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin1234!}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}

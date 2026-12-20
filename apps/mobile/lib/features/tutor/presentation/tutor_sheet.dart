@@ -41,6 +41,7 @@ class _TutorSheetState extends State<TutorSheet> {
   static const _suggestions = [
     '¿Cómo practico una lección?',
     '¿Dónde veo mi progreso?',
+    '¿Cómo veo los rankings?',
     '¿Cómo guardo una publicación?',
     'Recomiéndame qué practicar',
   ];
@@ -75,18 +76,16 @@ class _TutorSheetState extends State<TutorSheet> {
       );
       if (!mounted) return;
       setState(() {
-        _messages.add(TutorMessage(role: 'model', text: reply.reply));
+        _messages.add(
+          TutorMessage(
+            role: 'model',
+            text: reply.reply,
+            actions: reply.actions,
+          ),
+        );
         _sending = false;
       });
       _scrollToBottom();
-      // Ejecutar las acciones (navegar/resaltar). Mostramos la respuesta un
-      // momento para que el usuario la lea, luego cerramos y ejecutamos.
-      if (reply.actions.isNotEmpty) {
-        await Future<void>.delayed(const Duration(milliseconds: 1300));
-        if (!mounted) return;
-        Navigator.of(context).maybePop();
-        await widget.executor.run(reply.actions);
-      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -235,33 +234,225 @@ class _TutorSheetState extends State<TutorSheet> {
       itemCount: _messages.length + (_sending ? 1 : 0),
       itemBuilder: (context, index) {
         if (index >= _messages.length) {
-          return _bubble(cs, isUser: false, text: '…');
+          return _loadingBubble(cs);
         }
         final m = _messages[index];
-        return _bubble(cs, isUser: m.role == 'user', text: m.text);
+        return _bubble(cs, message: m);
       },
     );
   }
 
-  Widget _bubble(ColorScheme cs, {required bool isUser, required String text}) {
+  Widget _loadingBubble(ColorScheme cs) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: cs.primary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Vivi está pensando…',
+              style: TextStyle(
+                color: cs.onSurfaceVariant,
+                fontSize: 13,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _executeActions(List<TutorAction> actions) async {
+    if (actions.isEmpty) return;
+    Navigator.of(context).maybePop();
+    await widget.executor.run(actions);
+  }
+
+  Widget _bubble(ColorScheme cs, {required TutorMessage message}) {
+    final isUser = message.role == 'user';
+
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+          maxWidth: MediaQuery.of(context).size.width * 0.84,
         ),
         decoration: BoxDecoration(
           color: isUser ? cs.primary : cs.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(isUser ? 16 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 16),
+          ),
+          border: isUser
+              ? null
+              : Border.all(color: cs.outlineVariant.withValues(alpha: 0.5)),
         ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: isUser ? Colors.white : cs.onSurface,
-            fontSize: 14,
-            height: 1.35,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!isUser) ...[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.auto_awesome, color: cs.primary, size: 14),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Vivi · Tutor Agéntico',
+                    style: TextStyle(
+                      color: cs.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+            Text(
+              message.text,
+              style: TextStyle(
+                color: isUser ? Colors.white : cs.onSurface,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            if ((message.actions.isNotEmpty
+                    ? message.actions
+                    : (!isUser
+                        ? TutorRepository.inferActions(message.text)
+                        : const <TutorAction>[]))
+                .isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _buildActionCard(
+                cs,
+                message.actions.isNotEmpty
+                    ? message.actions
+                    : TutorRepository.inferActions(message.text),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionCard(ColorScheme cs, List<TutorAction> actions) {
+    final desc = TutorActionExecutor.describeActions(actions);
+
+    return Semantics(
+      button: true,
+      label:
+          'Acción agéntica: ${desc.title}. ${desc.subtitle}. Toca para ejecutar.',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _executeActions(actions),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: cs.primaryContainer.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: cs.primary.withValues(alpha: 0.55),
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: cs.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(desc.icon, color: cs.onPrimary, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              desc.title,
+                              style: TextStyle(
+                                color: cs.onSurface,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cs.primary.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'CLICK PARA IR',
+                              style: TextStyle(
+                                color: cs.primary,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (desc.subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          desc.subtitle,
+                          style: TextStyle(
+                            color: cs.onSurfaceVariant,
+                            fontSize: 11,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: cs.primary,
+                ),
+              ],
+            ),
           ),
         ),
       ),

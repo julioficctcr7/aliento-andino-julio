@@ -69,6 +69,37 @@ class NotificationService {
     );
   }
 
+  /// Dispara una notificación push / local de prueba inmediata para verificar
+  /// que el sistema de notificaciones funcione en el dispositivo o emulador.
+  Future<void> showTestNotification({
+    String title = 'Aliento Andino',
+    String body =
+        '¡Es hora de tu práctica diaria de Quena! Mantén tu racha activa.',
+  }) async {
+    await _ensureLocalNotifReady();
+    await _localNotif.show(
+      99999,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _androidChannel.id,
+          _androidChannel.name,
+          channelDescription: _androidChannel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentSound: true,
+        ),
+      ),
+      payload: '{"type":"reminder"}',
+    );
+  }
+
   /// Inicializar tras el login: pedir permisos, obtener token, registrarlo
   /// en el backend y subscribirse al refresh automático.
   Future<void> initialize() async {

@@ -316,7 +316,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (error is DioException) {
       final data = error.response?.data;
       if (data is Map<String, dynamic> && data.containsKey('detail')) {
-        return data['detail'] as String;
+        final detail = data['detail'];
+        if (detail is String) return detail;
+        // Errores de validación (422): FastAPI envía una lista de {msg, loc, ...}.
+        if (detail is List) {
+          final messages = detail
+              .map((e) => e is Map ? e['msg']?.toString() : e?.toString())
+              .whereType<String>()
+              .where((m) => m.isNotEmpty)
+              .toList();
+          if (messages.isNotEmpty) return messages.join('\n');
+        }
+        return 'Los datos enviados no son válidos';
       }
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.receiveTimeout) {

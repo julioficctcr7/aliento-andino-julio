@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key});
@@ -102,6 +103,12 @@ class TermsScreen extends StatelessWidget {
             '10. Contacto',
             'Si tienes preguntas sobre estos Términos, puedes contactarnos a través de '
                 'la sección de soporte en la Aplicación.',
+          ),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            icon: const Icon(Icons.support_agent_rounded),
+            label: const Text('Abrir Agente de Soporte'),
+            onPressed: () => context.push('/support'),
           ),
           const SizedBox(height: 32),
         ],

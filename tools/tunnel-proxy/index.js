@@ -91,7 +91,18 @@ class PersistentTunnel {
 
       logger.info(` Creando túnel público para ${config.localHost}:${config.localPort}...`)
 
-      this.tunnel = await localtunnel(options)
+      // El servicio de túneles puede dejar la petición colgada sin responder; con un
+      // tiempo máximo el error cae en el catch y se activa el reintento automático.
+      const CREATE_TIMEOUT_MS = 30000
+      this.tunnel = await Promise.race([
+        localtunnel(options),
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error(`sin respuesta del servicio en ${CREATE_TIMEOUT_MS / 1000}s`)),
+            CREATE_TIMEOUT_MS
+          )
+        ),
+      ])
       this.reconnectAttempts = 0
 
       logger.info(` Túnel creado exitosamente!`)

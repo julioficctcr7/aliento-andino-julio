@@ -21,6 +21,8 @@ class ApiClient {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          if (Uri.parse(AppConfig.apiBaseUrl).host.endsWith('loca.lt'))
+            'bypass-tunnel-reminder': 'true',
         },
       ),
     );

@@ -360,6 +360,64 @@ def _smart_tutor_fallback(message: str, current_route: str | None, user: User) -
         }
 
 
+_OLLAMA_SYSTEM_PROMPT = (
+    'Eres "Vivi", la tutora de la app Aliento Andino, especialista en Quena, Zampoña '
+    "y Tarka. Responde siempre en español, de forma cálida, concreta y breve "
+    "(máximo 4 oraciones). Da consejos prácticos de técnica, respiración, embocadura "
+    "o práctica. Si te preguntan algo ajeno a la música andina o a la app, "
+    "redirige amablemente al tema."
+)
+
+
+def _ollama_chat_sync(payload: dict) -> str:
+    import requests
+
+    resp = requests.post(
+        f"{settings.ollama_base_url.rstrip('/')}/api/chat",
+        json=payload,
+        timeout=settings.ollama_timeout_seconds,
+    )
+    resp.raise_for_status()
+    return ((resp.json().get("message") or {}).get("content") or "").strip()
+
+
+async def _ollama_tutor_turn(
+    message: str,
+    history: list[dict] | None,
+    current_route: str | None,
+) -> dict | None:
+    """Responde con el modelo local de Ollama. Devuelve None si no está disponible.
+
+    Las acciones de UI (navegar/resaltar) las infiere el cliente a partir de la
+    consulta, así que aquí solo se devuelve el texto de la respuesta.
+    """
+    messages: list[dict] = [{"role": "system", "content": _OLLAMA_SYSTEM_PROMPT}]
+    for turn in (history or [])[-6:]:
+        text = (turn.get("text") or "").strip()
+        if text:
+            role = "assistant" if turn.get("role") == "model" else "user"
+            messages.append({"role": role, "content": text})
+    messages.append({"role": "user", "content": message})
+
+    payload = {
+        "model": settings.ollama_model,
+        "messages": messages,
+        "stream": False,
+        "options": {"temperature": 0.4, "num_predict": 300},
+    }
+    try:
+        reply = await asyncio.to_thread(_ollama_chat_sync, payload)
+    except Exception as e:  # noqa: BLE001 — sin Ollama se usa el modo guiado
+        logger.warning(
+            "Ollama no disponible en %s (%s): %s", settings.ollama_base_url, current_route, e
+        )
+        return None
+    if not reply:
+        return None
+    logger.info("Tutor respondió con Ollama (%s)", settings.ollama_model)
+    return {"reply": reply, "actions": []}
+
+
 async def run_tutor_turn(
     db: AsyncSession,
     user: User,
@@ -375,6 +433,10 @@ async def run_tutor_turn(
     """
     gemini_key = getattr(settings, "gemini_api_key", None)
     if not settings.vertex_project_id and not gemini_key:
+        if settings.ollama_base_url:
+            local = await _ollama_tutor_turn(message, history, current_route)
+            if local is not None:
+                return local
         logger.info("IA no configurada, tutor en modo guiado inteligente")
         return _smart_tutor_fallback(message, current_route, user)
 

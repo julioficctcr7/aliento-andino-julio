@@ -3,11 +3,12 @@ import { RouterOutlet } from '@angular/router';
 
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { NavbarComponent } from '../navbar/navbar.component';
+import { SupportAgentWidgetComponent } from '../support-agent-widget/support-agent-widget.component';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, NavbarComponent],
+  imports: [RouterOutlet, SidebarComponent, NavbarComponent, SupportAgentWidgetComponent],
   template: `
     <div class="admin-layout">
       <app-navbar />
@@ -17,6 +18,7 @@ import { NavbarComponent } from '../navbar/navbar.component';
           <router-outlet />
         </main>
       </div>
+      <app-support-agent-widget />
     </div>
   `,
   styles: [

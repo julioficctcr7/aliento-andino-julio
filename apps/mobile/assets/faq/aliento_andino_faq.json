@@ -42,7 +42,11 @@
         "mi plan de estudio",
         "por donde sigo"
       ],
-      "a": "Tu ruta de aprendizaje muestra las lecciones recomendadas según tu nivel, en orden. La encontrás en la pantalla principal de Lecciones; seguí la siguiente lección destacada."
+      "a": "Tu ruta de aprendizaje muestra las lecciones recomendadas según tu nivel, en orden. La encontrás en la pantalla principal de Lecciones; seguí la siguiente lección destacada.",
+      "action": {
+        "tool": "navigate_to",
+        "args": { "route": "/lessons" }
+      }
     },
     {
       "id": "explorar_lecciones",
@@ -66,7 +70,15 @@
         "como inicio una practica",
         "modo leccion guiada"
       ],
-      "a": "Abrí una lección desde Lecciones y tocá 'Practicar'. En el modo guiado la app te marca la nota a tocar paso a paso; también tenés práctica libre y modo entrenamiento."
+      "a": "Abrí una lección desde Lecciones y tocá 'Practicar'. En el modo guiado la app te marca la nota a tocar paso a paso; también tenés práctica libre y modo entrenamiento.",
+      "action": {
+        "tool": "highlight_element",
+        "args": {
+          "target": "first_lesson_card",
+          "route": "/lessons",
+          "hint": "Toca aquí para abrir una lección y comenzar tu práctica."
+        }
+      }
     },
     {
       "id": "modo_entrenamiento",
@@ -77,7 +89,15 @@
         "como pongo el tempo mas lento o mas rapido",
         "cambiar la velocidad de la cancion para practicar"
       ],
-      "a": "En el modo entrenamiento podés ajustar la velocidad (BPM) y repetir en bucle un fragmento, para practicar de forma enfocada y progresiva."
+      "a": "En el modo entrenamiento podés ajustar la velocidad (BPM) y repetir en bucle un fragmento, para practicar de forma enfocada y progresiva.",
+      "action": {
+        "tool": "highlight_element",
+        "args": {
+          "target": "first_lesson_card",
+          "route": "/lessons",
+          "hint": "Abre una lección para configurar tempo y bucles de práctica."
+        }
+      }
     },
     {
       "id": "guardar_leccion",
@@ -113,7 +133,15 @@
         "racha de practica diaria",
         "cuantos dias seguidos llevo"
       ],
-      "a": "La racha cuenta los días seguidos que practicás. Practicá al menos una lección por día para no perderla. La ves en Mi Progreso y en Rankings → Rachas."
+      "a": "La racha cuenta los días seguidos que practicás. Practicá al menos una lección por día para no perderla. La ves en Mi Progreso y en Rankings → Rachas.",
+      "action": {
+        "tool": "highlight_element",
+        "args": {
+          "target": "progress_stats",
+          "route": "/progress",
+          "hint": "Consulta aquí tus días en racha y estadísticas de práctica."
+        }
+      }
     },
     {
       "id": "rankings",
@@ -127,7 +155,11 @@
     {
       "id": "xp_niveles",
       "q": ["que es el xp", "como subo de nivel", "para que sirven los puntos", "como gano puntos"],
-      "a": "Ganás XP (puntos) al completar lecciones y practicar. Acumular XP te sube de nivel y mejora tu posición en el ranking. Mirá tu XP en Mi XP, dentro de Perfil."
+      "a": "Ganás XP (puntos) al completar lecciones y practicar. Acumular XP te sube de nivel y mejora tu posición en el ranking. Mirá tu XP en Mi XP, dentro de Perfil.",
+      "action": {
+        "tool": "navigate_to",
+        "args": { "route": "/profile" }
+      }
     },
     {
       "id": "logros",
@@ -221,7 +253,11 @@
         "no me llegan avisos",
         "configurar notificaciones push"
       ],
-      "a": "Activá o ajustá las notificaciones desde Perfil → Configuración. Ahí podés habilitar los recordatorios de práctica y los avisos de la comunidad."
+      "a": "Activá o ajustá las notificaciones desde Perfil → Configuración. Ahí podés habilitar los recordatorios de práctica y los avisos de la comunidad.",
+      "action": {
+        "tool": "navigate_to",
+        "args": { "route": "/settings" }
+      }
     },
     {
       "id": "modo_offline",
@@ -317,6 +353,37 @@
         "tecnica de respiracion para la tarka"
       ],
       "a": "Para mantener una columna de aire firme en la tarka, practica la respiración diafragmática: inhala profundo expandiendo el abdomen y exhala de forma controlada y constante. Mantén la espalda erguida y los hombros relajados para permitir que el diafragma trabaje libremente."
+    },
+    {
+      "id": "calibracion_respiratoria",
+      "q": [
+        "como calibro mi respiracion",
+        "calibrar microfono y aire",
+        "calibracion del instrumento",
+        "ajustar sensibilidad del microfono",
+        "calibrar soplido"
+      ],
+      "a": "Podés calibrar tu capacidad de soplo y el umbral del micrófono desde Perfil > Calibración de soplido para que la detección se adapte a tu instrumento andino.",
+      "action": {
+        "tool": "navigate_to",
+        "args": { "route": "/calibration" }
+      }
+    },
+    {
+      "id": "soporte_humano",
+      "q": [
+        "como contacto a soporte",
+        "contactar con una persona",
+        "hablar con soporte tecnico",
+        "ayuda de un humano",
+        "correo de soporte",
+        "reportar un problema tecnico"
+      ],
+      "a": "Podés escribir directamente a soporte@alientoandino.org. Nuestro equipo técnico y pedagógico te responderá a la brevedad.",
+      "action": {
+        "tool": "contact_support",
+        "args": { "email": "soporte@alientoandino.org" }
+      }
     }
   ]
 }

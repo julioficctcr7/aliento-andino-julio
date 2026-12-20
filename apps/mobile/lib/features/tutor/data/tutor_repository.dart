@@ -8,7 +8,13 @@ import '../offline/offline_faq_assistant.dart';
 class TutorMessage {
   final String role; // 'user' | 'model'
   final String text;
-  const TutorMessage({required this.role, required this.text});
+  final List<TutorAction> actions;
+
+  const TutorMessage({
+    required this.role,
+    required this.text,
+    this.actions = const [],
+  });
 
   Map<String, dynamic> toJson() => {'role': role, 'text': text};
 }
@@ -73,13 +79,24 @@ class TutorRepository {
     final online = await _isOnline();
     if (online) {
       try {
-        return await _chatRemote(message, history, currentRoute: currentRoute);
+        final remote = await _chatRemote(
+          message,
+          history,
+          currentRoute: currentRoute,
+        );
+        if (remote.actions.isEmpty) {
+          final inferred = inferActions(message, remote.reply);
+          if (inferred.isNotEmpty) {
+            return TutorReply(reply: remote.reply, actions: inferred);
+          }
+        }
+        return remote;
       } catch (_) {
         // La nube falló a mitad (timeout / red): intentamos el FAQ local.
         final local = await _offline?.bestMatch(message);
         if (local != null &&
             local.score >= OfflineFaqAssistant.matchThreshold) {
-          return _replyFromFaq(local);
+          return _replyFromFaq(local, query: message);
         }
         rethrow;
       }
@@ -88,7 +105,7 @@ class TutorRepository {
     // Sin conexión: responde el cerebro offline.
     final local = await _offline?.bestMatch(message);
     if (local != null && local.score >= OfflineFaqAssistant.matchThreshold) {
-      return _replyFromFaq(local);
+      return _replyFromFaq(local, query: message);
     }
     return const TutorReply(
       reply:
@@ -109,10 +126,128 @@ class TutorRepository {
     }
   }
 
-  TutorReply _replyFromFaq(FaqMatch m) => TutorReply(
-    reply: m.answer,
-    actions: m.action == null ? const [] : [m.action!],
-  );
+  TutorReply _replyFromFaq(FaqMatch m, {String? query}) {
+    List<TutorAction> actions = m.action == null ? const [] : [m.action!];
+    if (actions.isEmpty && query != null) {
+      actions = inferActions(query, m.answer);
+    }
+    return TutorReply(
+      reply: m.answer,
+      actions: actions,
+    );
+  }
+
+  /// Deduce acciones agénticas según la consulta y respuesta si no vinieron explícitas.
+  static List<TutorAction> inferActions(String query, [String replyText = '']) {
+    final combined = '$query $replyText'.toLowerCase();
+
+    if (combined.contains('leccion') ||
+        combined.contains('lección') ||
+        combined.contains('practic') ||
+        combined.contains('tocar') ||
+        combined.contains('cancion') ||
+        combined.contains('canción') ||
+        combined.contains('quena') ||
+        combined.contains('zampoña') ||
+        combined.contains('zampona') ||
+        combined.contains('tarka')) {
+      return const [
+        TutorAction(
+          tool: 'navigate_to',
+          args: {'route': '/lessons'},
+        ),
+        TutorAction(
+          tool: 'highlight_element',
+          args: {
+            'target': 'first_lesson_card',
+            'route': '/lessons',
+            'hint': 'Toca aquí para abrir una lección y comenzar tu práctica.',
+          },
+        ),
+      ];
+    } else if (combined.contains('ranking') ||
+        combined.contains('posicion') ||
+        combined.contains('posición') ||
+        combined.contains('tabla') ||
+        combined.contains('podio')) {
+      return const [
+        TutorAction(
+          tool: 'navigate_to',
+          args: {'route': '/rankings'},
+        ),
+        TutorAction(
+          tool: 'highlight_element',
+          args: {
+            'target': 'rankings_tabs',
+            'route': '/rankings',
+            'hint': 'Alterna entre el ranking semanal y global.',
+          },
+        ),
+      ];
+    } else if (combined.contains('progres') ||
+        combined.contains('racha') ||
+        combined.contains('estadístic') ||
+        combined.contains('estadistic') ||
+        combined.contains('score')) {
+      return const [
+        TutorAction(
+          tool: 'navigate_to',
+          args: {'route': '/progress'},
+        ),
+        TutorAction(
+          tool: 'highlight_element',
+          args: {
+            'target': 'progress_stats',
+            'route': '/progress',
+            'hint': 'Revisa tus métricas clave de práctica.',
+          },
+        ),
+      ];
+    } else if (combined.contains('social') ||
+        combined.contains('feed') ||
+        combined.contains('publica') ||
+        combined.contains('post') ||
+        combined.contains('comunidad')) {
+      return const [
+        TutorAction(
+          tool: 'navigate_to',
+          args: {'route': '/social'},
+        ),
+        TutorAction(
+          tool: 'highlight_element',
+          args: {
+            'target': 'create_post_button',
+            'route': '/social',
+            'hint': 'Publica tu avance en la comunidad.',
+          },
+        ),
+      ];
+    } else if (combined.contains('perfil') ||
+        combined.contains('cuenta') ||
+        combined.contains('guardad') ||
+        combined.contains('grabacion') ||
+        combined.contains('grabación')) {
+      return const [
+        TutorAction(tool: 'navigate_to', args: {'route': '/profile'}),
+      ];
+    } else if (combined.contains('configura') ||
+        combined.contains('notifica') ||
+        combined.contains('ajuste')) {
+      return const [
+        TutorAction(tool: 'navigate_to', args: {'route': '/settings'}),
+      ];
+    } else if (combined.contains('calibr') ||
+        combined.contains('soplo') ||
+        combined.contains('respiraci') ||
+        combined.contains('micrófono') ||
+        combined.contains('microfono')) {
+      return const [
+        TutorAction(tool: 'navigate_to', args: {'route': '/calibration'}),
+      ];
+    }
+
+    return const [];
+  }
 
   /// Llama al agente Gemini/Vertex en el backend (capa avanzada, online).
   Future<TutorReply> _chatRemote(

@@ -539,6 +539,117 @@ def get_melodias_lessons(category_id: uuid.UUID, admin_id: uuid.UUID | None) -> 
             .n("E5", 1.5)
             .build(),
         ),
+        L(
+            {
+                **base,
+                "title": "Severina (Yara) - Quena",
+                "description": "Célebre huayno y salay andino del grupo boliviano Yara para quena en Mi menor, estructurado en introducción, intermedio y zapateo con puente rápido.",
+                "instrument": "quena",
+                "difficulty": "intermedio",
+                "tempo_bpm": 110,
+                "key_signature": "Em",
+                "time_signature": "2/4",
+                "genre": "Huayno / Salay",
+                "artist": "Yara",
+                "order": 5,
+            },
+            Seq()
+            # 1. Introducción (Estrofa)
+            # Primera parte: La mi mi mi | sol sol sol | mi re mi re | mi
+            .run(["A4", "E5", "E5", "E5"], dur=0.5)
+            .run(["G5", "G5", "G5"], dur=0.5)
+            .run(["E5", "D5", "E5", "D5"], dur=0.5)
+            .n("E5", 1.0)
+            # Segunda parte: Si re re re | mi mi mi | re do la | do la
+            .run(["B4", "D5", "D5", "D5"], dur=0.5)
+            .run(["E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5", "A4"], dur=0.5)
+            .run(["C5", "A4"], dur=0.5)
+            # Repetición Primera parte
+            .run(["A4", "E5", "E5", "E5"], dur=0.5)
+            .run(["G5", "G5", "G5"], dur=0.5)
+            .run(["E5", "D5", "E5", "D5"], dur=0.5)
+            .n("E5", 1.0)
+            # Repetición Segunda parte
+            .run(["B4", "D5", "D5", "D5"], dur=0.5)
+            .run(["E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5", "A4"], dur=0.5)
+            .run(["C5", "A4"], dur=0.5)
+            # Tercera parte: Mi | sol sol sol | la la la | sol mi sol | mi sol
+            .n("E5", 0.5)
+            .run(["G5", "G5", "G5"], dur=0.5)
+            .run(["A5", "A5", "A5"], dur=0.5)
+            .run(["G5", "E5", "G5"], dur=0.5)
+            .run(["E5", "G5"], dur=0.5)
+            # Cuarta parte: Si re re re | sol sol sol | re do la | do la
+            .run(["B4", "D5", "D5", "D5"], dur=0.5)
+            .run(["G5", "G5", "G5"], dur=0.5)
+            .run(["D5", "C5", "A4"], dur=0.5)
+            .run(["C5", "A4"], dur=0.5)
+            # Repetición Tercera parte
+            .n("E5", 0.5)
+            .run(["G5", "G5", "G5"], dur=0.5)
+            .run(["A5", "A5", "A5"], dur=0.5)
+            .run(["G5", "E5", "G5"], dur=0.5)
+            .run(["E5", "G5"], dur=0.5)
+            # Repetición Cuarta parte
+            .run(["B4", "D5", "D5", "D5"], dur=0.5)
+            .run(["G5", "G5", "G5"], dur=0.5)
+            .run(["D5", "C5", "A4"], dur=0.5)
+            .run(["C5", "A4"], dur=0.5)
+            # 2. Intermedio / Parte B
+            # Primera frase
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "G5", "G5", "G5"], dur=0.5)
+            .run(["E5", "D5", "E5"], dur=0.5)
+            .run(["D5", "E5"], dur=0.5)
+            # Segunda frase
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "G5", "G5", "G5"], dur=0.5)
+            .run(["D5", "C5", "A4", "A4", "G4"], dur=0.5)
+            .run(["A4", "G4"], dur=0.5)
+            # Repetición Intermedio Primera frase
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "G5", "G5", "G5"], dur=0.5)
+            .run(["E5", "D5", "E5"], dur=0.5)
+            .run(["D5", "E5"], dur=0.5)
+            # Repetición Intermedio Segunda frase
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "G5", "G5", "G5"], dur=0.5)
+            .run(["D5", "C5", "A4", "A4", "G4"], dur=0.5)
+            .run(["A4", "G4"], dur=0.5)
+            # 3. Coro / Parte Final (Zapateo)
+            # Primera frase
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "G5", "G5", "G5"], dur=0.5)
+            .run(["E5", "D5", "E5"], dur=0.5)
+            # Puente rápido (semicorcheas)
+            .run(["D5", "E5", "D5", "E5", "F#5", "G5", "F#5", "E5", "D5"], dur=0.25)
+            # Segunda frase
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "E5", "E5", "E5"], dur=0.5)
+            .run(["D5", "C5"], dur=0.5)
+            .run(["D5", "G5", "G5", "G5"], dur=0.5)
+            .run(["D5", "C5", "A4", "A4", "G4"], dur=0.5)
+            .run(["A4", "G4"], dur=0.5)
+            .build(),
+        ),
         # ── Zampoña (Siku) ──
         L(
             {
@@ -622,6 +733,40 @@ def get_melodias_lessons(category_id: uuid.UUID, admin_id: uuid.UUID | None) -> 
             .n("G5", 1.0)
             .run(["A5", "B5", "A5", "G5", "F#5", "G5"], dur=0.5)
             .n("E5", 1.5)
+            .build(),
+        ),
+        L(
+            {
+                **base,
+                "title": "Negrita (Los Kjarkas)",
+                "description": "Tema de Los Kjarkas para zampoña (siku): primera parte con repetición (bis), segunda y tercera parte, alternando tubos de las filas Arca e Ira.",
+                "instrument": "zampona",
+                "difficulty": "intermedio",
+                "tempo_bpm": 100,
+                "key_signature": "Em",
+                "time_signature": "2/4",
+                "genre": "Folklore Boliviano",
+                "artist": "Los Kjarkas",
+                "order": 8,
+            },
+            # Primera parte (bis): Ira 4, Arca 5, Ira 4, Arca 5, Arca 1, Ira 1, ...
+            Seq()
+            .run(["F#5", "B5", "F#5", "B5", "A4", "G4"], dur=0.5)
+            .run(["C5", "E5", "E5", "G4", "C5", "G4"], dur=0.5)
+            .run(["C5", "E5", "C5", "F#5", "D5"], dur=0.5)
+            .run(["E5", "C5", "E5", "C5"], dur=0.5)
+            # Primera parte, repetición (bis)
+            .run(["F#5", "B5", "F#5", "B5", "A4", "G4"], dur=0.5)
+            .run(["C5", "E5", "E5", "G4", "C5", "G4"], dur=0.5)
+            .run(["C5", "E5", "C5", "F#5", "D5"], dur=0.5)
+            .run(["E5", "C5", "E5", "C5"], dur=0.5)
+            # Segunda parte
+            .run(["G4", "G4", "C5", "E5", "C5", "D5", "F#5", "E5"], dur=0.5)
+            .run(["D5", "F#5", "F#5", "B5", "F#5", "C6"], dur=0.5)
+            # Tercera parte
+            .run(["G4", "G4", "C5", "E5", "C5", "D5", "F#5", "E5"], dur=0.5)
+            .run(["D5", "F#5", "F#5", "B5", "F#5", "E5", "C5"], dur=0.5)
+            .run(["B4", "D5", "E5", "F#5", "F#5", "E5"], dur=0.5)
             .build(),
         ),
         # ── Tarka ──

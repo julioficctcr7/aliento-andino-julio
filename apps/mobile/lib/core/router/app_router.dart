@@ -57,6 +57,7 @@ import '../../features/social/presentation/screens/user_profile_screen.dart';
 import '../../features/social/presentation/screens/user_search_screen.dart';
 import '../../features/subscription/presentation/screens/paywall_screen.dart';
 import '../../features/subscription/presentation/screens/payment_screen.dart';
+import '../../features/support/presentation/screens/support_agent_screen.dart';
 import '../../features/tutor/presentation/tutor_button.dart';
 
 /// Navigator raíz global. Permite navegar desde fuera del árbol de widgets,
@@ -244,6 +245,10 @@ class AppRouter {
       GoRoute(
         path: '/privacy-policy',
         builder: (context, state) => const PrivacyPolicyScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        builder: (context, state) => const SupportAgentScreen(),
       ),
       // Rutas de rankings fuera del shell (sin bottomNav)
       GoRoute(path: '/my-xp', builder: (context, state) => const MyXPScreen()),

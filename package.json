@@ -21,6 +21,7 @@
     "dev:ml:host": "python -m uvicorn server:app --reload --app-dir apps/ml --host 0.0.0.0 --port 8051",
     "dev:mobile:host": "cd apps/mobile && flutter run",
     "dev:mobile:usb": "adb reverse tcp:8050 tcp:8050 && cd apps/mobile && flutter run --dart-define=API_BASE_URL=http://localhost:8050/api",
+    "dev:mobile:proxy": "cd apps/mobile && flutter run --dart-define=API_BASE_URL=https://aliento-andino-dev.loca.lt/api",
     "tunnel": "pnpm --filter tunnel-proxy start",
     "dev:tunnel": "pnpm --filter tunnel-proxy run dev",
     "install:all": "pnpm install && pip install -r apps/backend/requirements.txt && pip install -r apps/ml/requirements.txt && cd apps/mobile && flutter pub get",

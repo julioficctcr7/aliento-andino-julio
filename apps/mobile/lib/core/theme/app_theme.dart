@@ -202,6 +202,9 @@ class AppTheme {
         contentTextStyle: TextStyle(color: onSurface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         behavior: SnackBarBehavior.floating,
+        // Boton "X" para cerrar manualmente cualquier alerta.
+        showCloseIcon: true,
+        closeIconColor: onSurfaceVariant,
       ),
 
       // Bottom Navigation
