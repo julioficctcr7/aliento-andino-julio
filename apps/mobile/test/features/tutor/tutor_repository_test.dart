@@ -50,6 +50,29 @@ void main() {
       });
     });
 
+    test('TutorMessage retains actions for interactive UI', () {
+      const action = TutorAction(
+        tool: 'navigate_to',
+        args: {'route': '/lessons'},
+      );
+      const msg = TutorMessage(
+        role: 'model',
+        text: 'Vamos a lecciones',
+        actions: [action],
+      );
+      expect(msg.actions, hasLength(1));
+      expect(msg.actions.first.tool, 'navigate_to');
+    });
+
+    test('inferActions deduces navigation and highlight for lesson queries', () {
+      final actions = TutorRepository.inferActions('¿Cómo practico una lección?');
+      expect(actions, isNotEmpty);
+      expect(actions.first.tool, 'navigate_to');
+      expect(actions.first.args['route'], '/lessons');
+      expect(actions[1].tool, 'highlight_element');
+      expect(actions[1].args['target'], 'first_lesson_card');
+    });
+
     test('TutorReply and TutorAction tolerate missing fields', () {
       final reply = TutorReply.fromJson(<String, dynamic>{});
       expect(reply.reply, '');

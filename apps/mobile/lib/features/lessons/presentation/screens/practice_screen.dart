@@ -81,8 +81,13 @@ class _PracticeContent extends StatefulWidget {
 
 class _PracticeContentState extends State<_PracticeContent> {
   bool _handTrackerEnabled = false;
-  bool _micEnabled = false;
+
+  /// Micrófono activo (escucha de notas). Activado por defecto para evaluación
+  /// acústica automática en tiempo real con algoritmo YIN On-Device.
+  bool _micEnabled = true;
   HandTracker? _sharedTracker;
+  DetectedNote? _lastHeardNote;
+  Timer? _clearHeardTimer;
 
   /// Detector de notas activo (lo crea/posee el NoteListenerWidget; nos lo
   /// expone para grabar el MISMO stream del micrófono). Null si el mic está off
@@ -425,6 +430,7 @@ class _PracticeContentState extends State<_PracticeContent> {
         SnackBar(
           content: const Text('El coach por cámara es una función Premium.'),
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Ver planes',
             onPressed: () => context.push('/subscription/paywall'),
@@ -509,6 +515,7 @@ class _PracticeContentState extends State<_PracticeContent> {
 
   @override
   void dispose() {
+    _clearHeardTimer?.cancel();
     _wrongFlashTimer?.cancel();
     _metronomeTimer?.cancel();
     _midiSynthSub?.cancel();
@@ -533,6 +540,15 @@ class _PracticeContentState extends State<_PracticeContent> {
               Positioned.fill(
                 child: NoteListenerWidget(
                   onDetector: (d) => _sharedDetector = d,
+                  onNoteHeard: (d) {
+                    if (mounted) {
+                      setState(() => _lastHeardNote = d);
+                      _clearHeardTimer?.cancel();
+                      _clearHeardTimer = Timer(const Duration(seconds: 2), () {
+                        if (mounted) setState(() => _lastHeardNote = null);
+                      });
+                    }
+                  },
                 ),
               ),
 
@@ -1336,58 +1352,131 @@ class _PracticeContentState extends State<_PracticeContent> {
     );
   }
 
-  /// Área de evaluación: en manual/cámara muestra los botones; con micrófono o
-  /// MIDI muestra el estado de evaluación automática.
+  /// Área de evaluación acústica automática (YIN / MIDI): la app escucha tu instrumento
+  /// y determina en tiempo real si la nota es correcta sin requerir pulsar botones manuales.
   Widget _buildEvaluation(BuildContext context, PracticePlaying state) {
-    if (_midiEnabled || _micEnabled) return _buildAutoStatus(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_handTrackerEnabled)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(
-              'La cámara detecta tus manos (postura y digitación). La nota la '
-              'evalúan el micrófono o el MIDI; en modo solo cámara, marcá tu '
-              'resultado.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).hintColor,
-                fontSize: 11,
-              ),
-            ),
-          ),
-        _buildActionButtons(context, state),
-      ],
-    );
+    if (_midiEnabled || _micEnabled) return _buildAutoStatus(context, state);
+    return _buildMicDisabledStatus(context, state);
   }
 
-  /// Indicador de evaluación automática (modo MIDI / micrófono / combinado).
-  Widget _buildAutoStatus(BuildContext context) {
+  String _noteBaseName(String note) {
+    final m = RegExp(r'^([A-G][#b]?)').firstMatch(note);
+    return m?.group(1) ?? note;
+  }
+
+  /// Indicador de evaluación acústica automática (modo MIDI / micrófono / combinado).
+  Widget _buildAutoStatus(BuildContext context, PracticePlaying state) {
     if (_midiEnabled) return _buildMidiStatus(context);
     final cs = Theme.of(context).colorScheme;
     final combined = _mode == _InputMode.combined;
+    final heard = _lastHeardNote;
+    final isMatching =
+        heard != null &&
+        (heard.note == state.currentExpectedNote ||
+            _noteBaseName(heard.note) ==
+                _noteBaseName(state.currentExpectedNote));
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: cs.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          color: (isMatching ? AppTheme.success : cs.primary).withValues(
+            alpha: 0.10,
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: (isMatching ? AppTheme.success : cs.primary).withValues(
+              alpha: 0.35,
+            ),
+          ),
         ),
         child: Row(
           children: [
-            Icon(Icons.graphic_eq, color: cs.primary, size: 20),
-            const SizedBox(width: 10),
+            Icon(
+              isMatching
+                  ? Icons.check_circle_rounded
+                  : Icons.graphic_eq_rounded,
+              color: isMatching ? AppTheme.success : cs.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                combined
-                    ? 'Escuchando micrófono + cámara. Tocá la nota: avanza al '
-                          'acertar; si fallás, se queda en la misma.'
-                    : 'Escuchando el micrófono. Tocá la nota: avanza al acertar; '
-                          'si fallás, se queda en la misma.',
-                style: TextStyle(color: cs.onSurface, fontSize: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isMatching
+                        ? '¡Nota afinada! Avanzando automáticamente...'
+                        : (combined
+                              ? 'Escuchando instrumento y postura en vivo'
+                              : 'Evaluación automática en vivo (YIN On-Device)'),
+                    style: TextStyle(
+                      color: isMatching ? AppTheme.success : cs.onSurface,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    heard != null
+                        ? 'Tocando: ${heard.note} (${heard.frequency.toStringAsFixed(1)} Hz) · Esperada: ${state.currentExpectedNote}'
+                        : 'Sopla tu instrumento para tocar ${state.currentExpectedNote}...',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                  ),
+                ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Estado cuando el usuario desactiva el micrófono voluntariamente.
+  Widget _buildMicDisabledStatus(BuildContext context, PracticePlaying state) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppTheme.warning.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppTheme.warning.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.mic_off_rounded,
+              color: AppTheme.warning,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Micrófono desactivado',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: AppTheme.warning,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Activa el micrófono para que la app evalúe tu afinación automáticamente.',
+                    style: TextStyle(color: cs.onSurface, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonal(
+              onPressed: _toggleMic,
+              child: const Text('Activar'),
             ),
           ],
         ),
@@ -1435,59 +1524,6 @@ class _PracticeContentState extends State<_PracticeContent> {
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildActionButtons(BuildContext context, PracticePlaying state) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () {
-                context.read<PracticeBloc>().add(
-                  PracticeNoteCorrect(state.currentPosition),
-                );
-              },
-              icon: const Icon(Icons.check, size: 20),
-              label: const Text('Acierto'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.success,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () {
-                context.read<PracticeBloc>().add(
-                  PracticeNoteWrong(
-                    position: state.currentPosition,
-                    expected: state.currentExpectedNote,
-                    played: 'X',
-                  ),
-                );
-              },
-              icon: const Icon(Icons.close, size: 20),
-              label: const Text('Error'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

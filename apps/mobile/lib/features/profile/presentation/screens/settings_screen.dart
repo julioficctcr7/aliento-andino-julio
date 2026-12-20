@@ -115,6 +115,25 @@ class SettingsScreen extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 8),
+              _SettingsTile(
+                icon: Icons.notification_add_outlined,
+                title: 'Probar notificación push',
+                subtitle: 'Enviar una notificación push de prueba inmediata',
+                onTap: () async {
+                  final notifService = context.read<NotificationService>();
+                  await notifService.showTestNotification();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          '¡Notificación push de prueba enviada! Revisa tu barra de estado.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
 
               const SizedBox(height: 24),
 
@@ -131,6 +150,13 @@ class SettingsScreen extends StatelessWidget {
 
               // === SOBRE LA APP ===
               _SectionTitle(title: 'Sobre la app'),
+              const SizedBox(height: 8),
+              _SettingsTile(
+                icon: Icons.support_agent_rounded,
+                title: 'Agente de soporte y ayuda (IA Local)',
+                subtitle: 'Consultas accesibles, técnicas y pedagógicas',
+                onTap: () => context.push('/support'),
+              ),
               const SizedBox(height: 8),
               _SettingsTile(
                 icon: Icons.info_outline,

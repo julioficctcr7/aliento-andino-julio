@@ -26,7 +26,10 @@ class NoteListenerWidget extends StatefulWidget {
   /// se detecta). El widget sigue siendo dueño del ciclo de vida del detector.
   final ValueChanged<NoteDetector?>? onDetector;
 
-  const NoteListenerWidget({super.key, this.onDetector});
+  /// Notifica en vivo cada nota detectada por el micrófono para feedback visual inmediato.
+  final ValueChanged<DetectedNote>? onNoteHeard;
+
+  const NoteListenerWidget({super.key, this.onDetector, this.onNoteHeard});
 
   @override
   State<NoteListenerWidget> createState() => _NoteListenerWidgetState();
@@ -89,6 +92,7 @@ class _NoteListenerWidgetState extends State<NoteListenerWidget> {
 
   void _onNoteDetected(DetectedNote detected) {
     if (!mounted) return;
+    widget.onNoteHeard?.call(detected);
     final state = context.read<PracticeBloc>().state;
     if (state is! PracticePlaying) return;
     if (state.currentPosition >= state.notes.length) return;

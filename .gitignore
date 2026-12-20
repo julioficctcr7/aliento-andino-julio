@@ -27,6 +27,8 @@ deploy_key*
 service-account*.json
 backend/secrets/
 gemini-sa.json
+apps/mobile/android/app/google-services.json
+apps/mobile/lib/firebase_options.dart
 
 # Diagnostic / generated files
 all_errors.txt

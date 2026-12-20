@@ -195,6 +195,36 @@ void main() {
       ),
       expect: () => [isA<AuthLoading>(), isA<AuthError>()],
     );
+
+    blocTest<AuthBloc, AuthState>(
+      'error 422 con detail en lista → AuthError con el mensaje real (sin lanzar)',
+      setUp: () {
+        when(() => mockAuthRepository.login('bad', 'x')).thenThrow(
+          DioException(
+            requestOptions: _reqOptions,
+            response: Response(
+              requestOptions: _reqOptions,
+              statusCode: 422,
+              data: {
+                'detail': [
+                  {
+                    'loc': ['body', 'email'],
+                    'msg': 'Email inválido',
+                  },
+                ],
+              },
+            ),
+          ),
+        );
+      },
+      build: buildBloc,
+      act: (bloc) =>
+          bloc.add(const AuthLoginRequested(email: 'bad', password: 'x')),
+      expect: () => [
+        isA<AuthLoading>(),
+        isA<AuthError>().having((e) => e.message, 'message', 'Email inválido'),
+      ],
+    );
   });
 
   group('AuthRegisterRequested', () {

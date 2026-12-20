@@ -622,15 +622,15 @@ class TestAndeanCurricularCatalog:
             + get_ritmos_lessons(dummy_cat_id, dummy_admin)
         )
 
-        assert len(all_lessons) == 36
+        assert len(all_lessons) == 40
 
-        # Distribución equitativa: 12 por instrumento
+        # Distribución andina: 14 quena, 14 zampoña, 12 tarka (incluye Los Kjarkas y Yara)
         quena_lessons = [l for l in all_lessons if l["lesson"]["instrument"] == "quena"]
         zampona_lessons = [l for l in all_lessons if l["lesson"]["instrument"] == "zampona"]
         tarka_lessons = [l for l in all_lessons if l["lesson"]["instrument"] == "tarka"]
 
-        assert len(quena_lessons) == 12
-        assert len(zampona_lessons) == 12
+        assert len(quena_lessons) == 14
+        assert len(zampona_lessons) == 14
         assert len(tarka_lessons) == 12
 
         # Todas las notas deben ser monofónicas para aerófonos andinos (sin campos polifónicos)
@@ -651,6 +651,8 @@ class TestAndeanCurricularCatalog:
         assert "Ojos Azules (Melodía Tradicional)" in quena_titles
         assert "Valicha (Huayno Cusqueño)" in quena_titles
         assert "Vírgenes del Sol (Fox Incaico)" in quena_titles
+        assert "Llorando se fue (Los Kjarkas) - Quena" in quena_titles
+        assert "Severina (Yara) - Quena" in quena_titles
         assert "Primeros Soplos en Quena (Sol4 y La4)" in quena_titles
         assert "Claridad de Embocadura (Si4 y Do5)" in quena_titles
 
@@ -660,6 +662,8 @@ class TestAndeanCurricularCatalog:
         assert "Sikuriada de Italaque (Melodía de Siku)" in zampona_titles
         assert "Poco a Poco (Huayno en Siku)" in zampona_titles
         assert "Flor de Retama (Huayno en Zampoña)" in zampona_titles
+        assert "Llorando se fue (Los Kjarkas)" in zampona_titles
+        assert "Negrita (Los Kjarkas)" in zampona_titles
         assert "Alternancia Básica Ira (6) y Arca (7)" in zampona_titles
 
         # Temas requeridos en Tarka

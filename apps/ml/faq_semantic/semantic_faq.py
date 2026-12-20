@@ -135,7 +135,7 @@ TESTS = [
     ("oye vivi que cosas sabes hacer", "que_es_vivi"),
     ("como activo los recordatorios", "notificaciones"),
     ("para que me sirven las medallas", "logros"),
-    ("la app escucha lo que toco y lo reconoce", "deteccion_acordes"),
+    ("la app escucha lo que toco y lo reconoce", "deteccion_notas"),
     ("como subo una publicacion a la comunidad", "crear_publicacion"),
     ("donde encuentro canciones faciles para empezar", "explorar_lecciones"),
 ]
